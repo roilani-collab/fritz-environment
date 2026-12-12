@@ -45,7 +45,34 @@ function stopMotion(){
  document.body.classList.remove('speaking');
  $('mouth')?.setAttribute('d',mouthShape(0));
 }
+let spokenWords=[],spokenTimes=[],spokenCursor=0;
+function revealWords(all=false){
+ const time=voice.currentTime;
+ while(spokenCursor<spokenWords.length&&(all||time>=spokenTimes[spokenCursor])){
+  spokenWords[spokenCursor++].classList.remove('waiting-word');
+ }
+}
+function prepareWords(){
+ // Only feedback is narrated after an answer. Keep the question and choices readable.
+ const answered=current().answers&&Number.isInteger(chosen());
+ const blocks=answered?[$('result')]:[...$('body').querySelectorAll('p'),...$('choices').querySelectorAll('button')];
+ spokenWords=[];spokenCursor=0;
+ for(const block of blocks){
+  const text=block.textContent;
+  block.replaceChildren();
+  for(const token of text.split(/(\s+)/)){
+   if(!token)continue;
+   if(/^\s+$/.test(token)){block.append(token);continue}
+   const span=document.createElement('span');span.className='spoken-word waiting-word';span.textContent=token;
+   block.append(span);spokenWords.push(span);
+  }
+ }
+ spokenTimes=wordTimings[clip()]||[];
+ // Never leave text hidden if an incompatible timing file is served from cache.
+ if(spokenTimes.length!==spokenWords.length)revealWords(true);
+}
 function animate(){
+ revealWords();
  const values=mouthLevels[clip()]||'';
  const position=voice.currentTime*12;
  const frame=Math.floor(position);
@@ -71,12 +98,15 @@ function play(){
  heard=false;
  voice.pause();
  voice.src='voice/'+clip()+'.mp3';
- voice.onended=()=>{if(id===session){heard=true;stopMotion();syncButtons()}};
- voice.play().catch(()=>{if(id===session)$('hint').textContent='להפעלת הקול לחצו על להשמעה מחדש.'});
+ prepareWords();
+ voice.onended=()=>{if(id===session){heard=true;revealWords(true);stopMotion();syncButtons()}};
+ voice.play().catch(()=>{if(id===session){revealWords(true);$('hint').textContent='להפעלת הקול לחצו על להשמעה מחדש.'}});
  syncButtons();
 }
 voice.onplaying=()=>{stopMotion();document.body.classList.add('speaking');animate()};
 voice.onpause=stopMotion;
+voice.ontimeupdate=()=>revealWords();
+voice.onerror=()=>{revealWords(true);$('hint').textContent='להפעלת הקול לחצו על להשמעה מחדש.'};
 $('listen').onclick=()=>{if(!started){started=true;render()}play()};
 $('begin').onclick=()=>{started=true;render();play()};
 function alignTail(){

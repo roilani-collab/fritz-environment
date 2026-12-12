@@ -5,3 +5,7 @@
 @media (orientation:portrait) and (pointer:coarse) and (max-width:767px){
  .before-start #rotateNotice{display:block;background:#dceee8;color:#194f55;border-inline-start:4px solid #167c83;border-radius:6px;padding:.65em .85em;font-weight:bold;margin:.5em 0}
 }
+
+.spoken-word{display:inline-block;opacity:1;transform:translateY(0);transition:opacity .42s ease-out,transform .42s ease-out}
+.spoken-word.waiting-word{opacity:0;transform:translateY(.14em)}
+@media(prefers-reduced-motion:reduce){.spoken-word{transition:none}.spoken-word.waiting-word{transform:none}}
