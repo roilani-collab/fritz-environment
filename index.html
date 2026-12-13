@@ -4,7 +4,43 @@
 <section id="panel" aria-labelledby="heading"><h1 tabindex="-1" id="heading"></h1><p id="rotateNotice" role="status">נא לסובב את המסך לרוחב לצפייה בלומדה.</p><div id="soundNotice" hidden>הגבירו את עוצמת השמע כדי לשמוע את הלומדה.<br><button id="begin">התחילו</button></div><div id="body"></div><div id="hint" role="status"></div><div id="choices"></div><div id="result" role="status"></div><button hidden id="watch">הפעלת הסרטון במסך מלא</button></section>
 <footer><img src="media/logo.png" alt="פריץ"><button id="listen">להשמעה מחדש</button><nav><button id="next" aria-label="המסך הבא">❮</button><button id="back" aria-label="המסך הקודם">❯</button></nav></footer>
 <dialog id="cinema" aria-label="המשמרת של הילה"><video playsinline disablepictureinpicture disableremoteplayback preload="metadata" src="media/hila.mp4"></video><button id="pauseFilm">השהיה</button></dialog></main>
-<script src="content.js"></script><script src="scene.js"></script><script src="rooms.js"></script><script src="mouth.js"></script><script>
+<script>try{localStorage.removeItem('fritz-environment-v1')}catch{}</script><script data-fritz-landscape="20261213">
+(()=>{
+ const phone=/iPhone|iPod|Android.*Mobile|Windows Phone/i.test(navigator.userAgent)||
+ (navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600);
+ if(!phone)return;
+ const portrait=matchMedia('(orientation: portrait)'),playing=new Set(),held=new Set();
+ let gate;
+ function track(m){
+  m.addEventListener('play',()=>{playing.add(m);if(portrait.matches){held.add(m);m.pause()}});
+  m.addEventListener('pause',()=>playing.delete(m));
+  m.addEventListener('ended',()=>{held.delete(m);playing.delete(m)});
+ }
+ const NativeAudio=window.Audio;
+ window.Audio=new Proxy(NativeAudio,{construct(target,args){const m=new target(...args);track(m);return m}});
+ function update(){
+  if(portrait.matches){
+   for(const m of new Set([...playing,...document.querySelectorAll('audio,video')]))if(!m.paused){held.add(m);m.pause()}
+   if(!gate.open)gate.showModal();
+  }else{
+   if(gate.open)gate.close();
+   for(const m of held)if(!m.ended)m.play().catch(()=>{});
+   held.clear();
+  }
+ }
+ function init(){
+  gate=document.createElement('dialog');gate.id='fritz-landscape';gate.dir='rtl';
+  gate.style.cssText='position:fixed;inset:0;margin:auto;padding:28px;border:0;border-radius:20px;width:85vw;max-width:390px;height:fit-content;background:#fff;color:#174953;font: bold 21px/1.5 Arial;text-align:center;box-sizing:border-box';
+  gate.innerHTML='<svg width="86" height="56" viewBox="0 0 86 56" style="display:block;margin:0 auto 15px;position:static" fill="none" stroke="#347887" stroke-width="4"><rect x="4" y="5" width="78" height="46" rx="8"/><path d="M72 22v12"/></svg>כדי להמשיך בלומדה, סובבו את הטלפון לרוחב.';
+  gate.addEventListener('cancel',e=>e.preventDefault());
+  document.body.append(gate);
+  document.querySelectorAll('video,audio').forEach(track);
+  portrait.addEventListener('change',update);window.addEventListener('pageshow',update);update();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script><style>#fritz-landscape::backdrop{background:#184952f7}#fritz-landscape:not([open]){display:none!important}#fritz-landscape[open]{display:block!important}</style>
+<script src="content.js"></script><script src="scene.js?v=20261213"></script><script src="rooms.js"></script><script src="mouth.js"></script><script>
 try {
   const marker = 'fritz-environment-preview-reset-20261210-01';
   if (!localStorage.getItem(marker)) {
